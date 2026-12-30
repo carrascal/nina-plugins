@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ImageInsight per a N.I.N.A. 3.2 (.NET 8).
+    Es compila contra les DLL de la instal·lació local de N.I.N.A. (Private=false: no es copien a la sortida),
+    de manera que el plugin sempre va lligat exactament a la versió instal·lada.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AssemblyName>ImageInsight</AssemblyName>
+    <RootNamespace>ImageInsight</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <!-- Conflictes de versió de System.Text.Json entre el runtime i les DLL de N.I.N.A.: en temps d'execució mana N.I.N.A. -->
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+
+    <NinaDir Condition="'$(NinaDir)' == ''">$(ProgramFiles)\N.I.N.A. - Nighttime Imaging 'N' Astronomy</NinaDir>
+    <NinaPluginDir Condition="'$(NinaPluginDir)' == ''">$(LOCALAPPDATA)\NINA\Plugins\3.0.0\ImageInsight</NinaPluginDir>
+    <DeployToNina Condition="'$(DeployToNina)' == ''">true</DeployToNina>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="$(NinaDir)\NINA.Core.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.Equipment.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.Image.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.Plugin.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.Profile.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.WPF.Base.dll" Private="false" />
+    <Reference Include="$(NinaDir)\NINA.Astrometry.dll" Private="false" />
+    <Reference Include="$(NinaDir)\System.ComponentModel.Composition.dll" Private="false" />
+    <Reference Include="$(NinaDir)\CommunityToolkit.Mvvm.dll" Private="false" />
+    <Reference Include="$(NinaDir)\OxyPlot.dll" Private="false" />
+    <Reference Include="$(NinaDir)\OxyPlot.Wpf.dll" Private="false" />
+    <Reference Include="$(NinaDir)\OxyPlot.Wpf.Shared.dll" Private="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ImageInsight.Core\ImageInsight.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Copia el plugin a la carpeta de plugins de N.I.N.A. (cal que N.I.N.A. estigui tancat). -->
+  <Target Name="DeployToNina" AfterTargets="Build" Condition="'$(DeployToNina)' == 'true'">
+    <ItemGroup>
+      <PluginFiles Include="$(TargetDir)ImageInsight.dll;$(TargetDir)ImageInsight.pdb;$(TargetDir)ImageInsight.Core.dll;$(TargetDir)ImageInsight.Core.pdb" />
+    </ItemGroup>
+    <MakeDir Directories="$(NinaPluginDir)" />
+    <Copy SourceFiles="@(PluginFiles)" DestinationFolder="$(NinaPluginDir)" ContinueOnError="true" />
+    <Message Importance="high" Text="ImageInsight copiat a $(NinaPluginDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,406 @@
+<UserControl
+    x:Class="ImageInsight.UI.FrameSelectionView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:core="clr-namespace:ImageInsight.Core;assembly=ImageInsight.Core"
+    xmlns:oxy="http://oxyplot.org/wpf"
+    xmlns:ui="clr-namespace:ImageInsight.UI"
+    x:Name="Root">
+
+    <!--
+        Els estils hereten dels de N.I.N.A. (BasedOn): així els botons, les caselles i les taules
+        segueixen el tema de l'usuari. Els textos venen de core:Loc (idioma de N.I.N.A.).
+    -->
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!--
+            Els TextBlock amb estil propi han d'heretar l'estil implícit de N.I.N.A. (color del tema);
+            si no, surten en negre. Els botons de N.I.N.A. tenen una lletra més gran pensada per a icones:
+            aquí es força la mida del text del panell.
+        -->
+        <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,4,0,4" />
+        </Style>
+
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontSize" Value="{Binding FontSize, ElementName=Root}" />
+            <Setter Property="Padding" Value="10,2" />
+            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="MinHeight" Value="25" />
+        </Style>
+
+        <Style x:Key="SlimButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontSize" Value="{Binding FontSize, ElementName=Root}" />
+            <Setter Property="Padding" Value="8,1" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="MinHeight" Value="22" />
+        </Style>
+
+        <Style x:Key="AutoButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="FontSize" Value="{Binding FontSize, ElementName=Root}" />
+            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="MinWidth" Value="44" />
+        </Style>
+
+        <Style x:Key="Label" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+
+        <!-- Quadre de llindar: en cursiva quan el llindar és automàtic (es recalcula a cada imatge). -->
+        <Style x:Key="ThresholdBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="70" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AutoThreshold}" Value="True">
+                    <Setter Property="FontStyle" Value="Italic" />
+                    <Setter Property="ToolTip" Value="{Binding [UI_AutoActive], Source={x:Static core:Loc.Instance}}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+            <Setter Property="Padding" Value="6,2" />
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="4">
+
+    <!-- ================================================================ MODE COMPACTE (per defecte) -->
+    <!--
+        Pensat per a panells estrets, com l'HFR History: una sola línia fina a dalt i el gràfic a sota.
+        Els filtres es despleguen amb el botó "Filters" o amb la roda dentada de la capçalera del panell.
+    -->
+    <Grid Visibility="{Binding IsCompact, Converter={StaticResource BoolToVis}}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Línia fina: resum + Filters + Advanced -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,2" LastChildFill="True">
+            <Button DockPanel.Dock="Right" Command="{Binding ToggleModeCommand}" Style="{StaticResource SlimButton}"
+                    Content="{Binding [UI_AdvancedShort], Source={x:Static core:Loc.Instance}}"
+                    ToolTip="{Binding [UI_AdvancedTip], Source={x:Static core:Loc.Instance}}"
+                    Visibility="{Binding AllowAdvanced, Converter={StaticResource BoolToVis}}" />
+            <Button DockPanel.Dock="Right" Command="{Binding ToggleFiltersCommand}" Style="{StaticResource SlimButton}"
+                    Content="{Binding FiltersButtonText}" />
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding ShortSummary}"
+                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Summary}" />
+        </DockPanel>
+
+        <!-- Filtres desplegables -->
+        <Border Grid.Row="1" Margin="0,2,0,4" Padding="0,2,0,6" BorderBrush="#40888888" BorderThickness="0,0,0,1"
+                Visibility="{Binding ShowFilters, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <WrapPanel Margin="0,0,0,4">
+                    <StackPanel Margin="0,0,16,2" Orientation="Horizontal">
+                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding ShowAllFrames}"
+                                  ToolTip="{Binding [UI_AllFramesTip], Source={x:Static core:Loc.Instance}}" />
+                        <TextBlock Style="{StaticResource Label}" Text="{Binding [UI_AllFrames], Source={x:Static core:Loc.Instance}}" />
+                    </StackPanel>
+                    <StackPanel Margin="0,0,0,2" Orientation="Horizontal">
+                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding FollowNewFrames}" />
+                        <TextBlock Style="{StaticResource Label}" Text="{Binding [UI_FollowLatest], Source={x:Static core:Loc.Instance}}" />
+                    </StackPanel>
+                </WrapPanel>
+
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Margin="0,0,6,0" VerticalAlignment="Center" Text="{Binding GroupLabel}" />
+                    <ComboBox Grid.Column="1" DisplayMemberPath="Label" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" />
+                </Grid>
+
+                <StackPanel IsEnabled="{Binding HasGroup}">
+                    <!-- Filtre 1 (eix esquerre) -->
+                    <Grid Margin="0,0,0,3">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="80" />
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="62" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Rectangle Width="14" Height="4" VerticalAlignment="Center" Fill="#FF5A9BF0" />
+                        <CheckBox Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CompactFilterA.Enabled}"
+                                  ToolTip="{Binding [UI_EnableFilter], Source={x:Static core:Loc.Instance}}" />
+                        <ComboBox Grid.Column="2" Margin="6,0,3,0" ItemsSource="{x:Static ui:ChartPanelVM.MetricOptions}" SelectedValue="{Binding CompactMetricA}" SelectedValuePath="Id" />
+                        <ComboBox Grid.Column="3" Margin="0,0,3,0" DisplayMemberPath="Symbol" ItemsSource="{x:Static ui:FrameSelectionVM.ComparatorOptions}"
+                                  SelectedValue="{Binding CompactFilterA.Comparator}" SelectedValuePath="Value"
+                                  ToolTip="{Binding [UI_CmpTip], Source={x:Static core:Loc.Instance}}" />
+                        <TextBox Grid.Column="4" Width="NaN" DataContext="{Binding CompactFilterA}" Style="{StaticResource ThresholdBox}"
+                                 Text="{Binding ThresholdText, UpdateSourceTrigger=PropertyChanged, Delay=500}" />
+                        <Button Grid.Column="5" Style="{StaticResource AutoButton}" Command="{Binding SuggestThresholdCommand}" CommandParameter="{Binding CompactFilterA}"
+                                Content="{Binding [UI_Auto], Source={x:Static core:Loc.Instance}}"
+                                ToolTip="{Binding [UI_AutoTip], Source={x:Static core:Loc.Instance}}" />
+                    </Grid>
+                    <!-- Filtre 2 (eix dret) -->
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" MinWidth="80" />
+                            <ColumnDefinition Width="46" />
+                            <ColumnDefinition Width="62" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Rectangle Width="14" Height="4" VerticalAlignment="Center" Fill="#FF4DC9A0" />
+                        <CheckBox Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding CompactFilterB.Enabled}"
+                                  ToolTip="{Binding [UI_EnableFilter], Source={x:Static core:Loc.Instance}}" />
+                        <ComboBox Grid.Column="2" Margin="6,0,3,0" ItemsSource="{x:Static ui:ChartPanelVM.MetricOptions}" SelectedValue="{Binding CompactMetricB}" SelectedValuePath="Id" />
+                        <ComboBox Grid.Column="3" Margin="0,0,3,0" DisplayMemberPath="Symbol" ItemsSource="{x:Static ui:FrameSelectionVM.ComparatorOptions}"
+                                  SelectedValue="{Binding CompactFilterB.Comparator}" SelectedValuePath="Value"
+                                  ToolTip="{Binding [UI_CmpTip], Source={x:Static core:Loc.Instance}}" />
+                        <TextBox Grid.Column="4" Width="NaN" DataContext="{Binding CompactFilterB}" Style="{StaticResource ThresholdBox}"
+                                 Text="{Binding ThresholdText, UpdateSourceTrigger=PropertyChanged, Delay=500}" />
+                        <Button Grid.Column="5" Style="{StaticResource AutoButton}" Command="{Binding SuggestThresholdCommand}" CommandParameter="{Binding CompactFilterB}"
+                                Content="{Binding [UI_Auto], Source={x:Static core:Loc.Instance}}"
+                                ToolTip="{Binding [UI_AutoTip], Source={x:Static core:Loc.Instance}}" />
+                    </Grid>
+
+                    <Grid Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox Margin="0,0,6,0" DisplayMemberPath="Label" ItemsSource="{Binding RejectActions}" SelectedItem="{Binding SelectedAction}" />
+                        <Button Grid.Column="1" Margin="0" Command="{Binding ExecuteRejectionCommand}" Style="{StaticResource SlimButton}"
+                                Content="{Binding [UI_RunRejection], Source={x:Static core:Loc.Instance}}" />
+                    </Grid>
+                </StackPanel>
+
+                <TextBlock Foreground="#FFF5A623" Text="{Binding OtherFiltersNote}" TextWrapping="Wrap" />
+                <TextBlock Opacity="0.7" FontSize="11" Text="{Binding [UI_HintCompact], Source={x:Static core:Loc.Instance}}" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <oxy:PlotView
+            Grid.Row="2"
+            MinHeight="120"
+            Background="Transparent"
+            DataContext="{Binding CompactChart}"
+            Loaded="PlotView_Loaded" Unloaded="PlotView_Unloaded" DataContextChanged="PlotView_DataContextChanged"
+            PreviewMouseLeftButtonDown="PlotView_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="PlotView_PreviewMouseLeftButtonUp" PreviewMouseMove="PlotView_PreviewMouseMove" PreviewMouseWheel="PlotView_PreviewMouseWheel" LostMouseCapture="PlotView_LostMouseCapture"
+            PreviewMouseRightButtonDown="PlotView_PreviewMouseRightButtonDown" />
+    </Grid>
+
+    <!-- ================================================================ MODE AVANÇAT -->
+    <Grid Visibility="{Binding IsAdvanced, Converter={StaticResource BoolToVis}}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- ============ Grups i filtres ============ -->
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="280" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <DockPanel Grid.Column="0">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" Text="{Binding [UI_Groups], Source={x:Static core:Loc.Instance}}" />
+                <DataGrid
+                    MinHeight="150"
+                    MaxHeight="260"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    ColumnHeaderStyle="{StaticResource HeaderStyle}"
+                    HeadersVisibility="Column"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding Groups}"
+                    SelectedItem="{Binding SelectedGroup, Mode=TwoWay}"
+                    SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="*" MinWidth="200" Binding="{Binding Label}" Header="{Binding [Col_Group], Source={x:Static core:Loc.Instance}}" />
+                        <DataGridTextColumn MinWidth="70" Binding="{Binding FrameCount}" Header="{Binding [Col_Frames], Source={x:Static core:Loc.Instance}}" />
+                        <DataGridTextColumn MinWidth="90" Binding="{Binding Rejected}" Header="{Binding [Col_WouldReject], Source={x:Static core:Loc.Instance}}" />
+                        <DataGridTextColumn MinWidth="80" Binding="{Binding Disabled}" Header="{Binding [Col_Disabled], Source={x:Static core:Loc.Instance}}" />
+                        <DataGridTextColumn MinWidth="100" Binding="{Binding Removed}" Header="{Binding [Col_Removed], Source={x:Static core:Loc.Instance}}" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <DockPanel Grid.Column="2" Width="420">
+                <TextBlock DockPanel.Dock="Top" Style="{StaticResource SectionTitle}" Text="{Binding [UI_Filters], Source={x:Static core:Loc.Instance}}" />
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,4,0,0" Orientation="Horizontal">
+                    <Button Command="{Binding ApplyFiltersToAllGroupsCommand}" Style="{StaticResource SmallButton}"
+                            Content="{Binding [UI_ApplyAll], Source={x:Static core:Loc.Instance}}" />
+                    <Button Command="{Binding ResetDisabledCommand}" Style="{StaticResource SmallButton}"
+                            Content="{Binding [UI_ResetDisabled], Source={x:Static core:Loc.Instance}}" />
+                </StackPanel>
+                <ItemsControl ItemsSource="{Binding SelectedGroup.Filters}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="70" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox VerticalAlignment="Center" IsChecked="{Binding Enabled}" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="{Binding Info.Label}" />
+                                <ComboBox
+                                    Grid.Column="2"
+                                    Margin="2,0"
+                                    DisplayMemberPath="Label"
+                                    ItemsSource="{x:Static ui:FrameSelectionVM.ComparatorOptions}"
+                                    SelectedValue="{Binding Comparator}"
+                                    SelectedValuePath="Value"
+                                    ToolTip="{Binding [UI_CmpTip], Source={x:Static core:Loc.Instance}}" />
+                                <TextBox Grid.Column="3" Margin="2,0" Style="{StaticResource ThresholdBox}" Text="{Binding ThresholdText, UpdateSourceTrigger=PropertyChanged, Delay=500}" />
+
+                                <Button
+                                    Grid.Column="4"
+                                    Style="{StaticResource AutoButton}"
+                                    Command="{Binding DataContext.SuggestThresholdCommand, ElementName=Root}"
+                                    CommandParameter="{Binding}"
+                                    Content="{Binding [UI_Auto], Source={x:Static core:Loc.Instance}}"
+                                    ToolTip="{Binding [UI_AutoTip], Source={x:Static core:Loc.Instance}}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Grid>
+
+        <!-- ============ Resum de la simulació i execució ============ -->
+        <DockPanel Grid.Row="1" Margin="0,8,0,4" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <ComboBox
+                    Width="190"
+                    Margin="0,0,6,0"
+                    DisplayMemberPath="Label"
+                    ItemsSource="{Binding RejectActions}"
+                    SelectedItem="{Binding SelectedAction}" />
+                <Button Command="{Binding ExecuteRejectionCommand}" Style="{StaticResource SmallButton}"
+                        Content="{Binding [UI_RunRejection], Source={x:Static core:Loc.Instance}}" />
+                <Button Command="{Binding ClearSessionCommand}" Style="{StaticResource SmallButton}"
+                        Content="{Binding [UI_ClearSession], Source={x:Static core:Loc.Instance}}" />
+                <Button Command="{Binding ToggleModeCommand}" Style="{StaticResource SmallButton}"
+                        Content="{Binding [UI_Compact], Source={x:Static core:Loc.Instance}}" />
+            </StackPanel>
+            <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Summary}" TextWrapping="Wrap" />
+        </DockPanel>
+
+        <!-- ============ Imatges del grup ============ -->
+        <Expander Grid.Row="2" Header="{Binding [UI_GroupFrames], Source={x:Static core:Loc.Instance}}" IsExpanded="{Binding FramesExpanded}">
+            <DataGrid
+                x:Name="FramesGrid"
+                MaxHeight="220"
+                AutoGenerateColumns="False"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
+                ColumnHeaderStyle="{StaticResource HeaderStyle}"
+                HeadersVisibility="Column"
+                IsReadOnly="True"
+                ItemsSource="{Binding GroupFrames}"
+                PreviewMouseRightButtonDown="FramesGrid_PreviewMouseRightButtonDown"
+                SelectedItem="{Binding SelectedFrame, Mode=TwoWay}"
+                SelectionMode="Single">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+                        <Setter Property="ToolTip" Value="{Binding StatusText}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding SimRejected}" Value="True">
+                                <Setter Property="Foreground" Value="#FFE04F4F" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsOnDisk}" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Disabled">
+                                <Setter Property="Opacity" Value="0.6" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Binding="{Binding Number}" Header="#" />
+                    <DataGridTextColumn Binding="{Binding StatusGlyph}" Header="{Binding [Col_Status], Source={x:Static core:Loc.Instance}}" />
+                    <DataGridTextColumn Width="*" Binding="{Binding FileName}" Header="{Binding [Col_File], Source={x:Static core:Loc.Instance}}" />
+                    <DataGridTextColumn Binding="{Binding [HFR], StringFormat={}{0:0.00}}" Header="HFR" />
+                    <DataGridTextColumn Binding="{Binding [FWHM], StringFormat={}{0:0.00}}" Header="FWHM" />
+                    <DataGridTextColumn Binding="{Binding [Eccentricity], StringFormat={}{0:0.000}}" Header="{Binding [Col_Ecc], Source={x:Static core:Loc.Instance}}" />
+                    <DataGridTextColumn Binding="{Binding [Stars], StringFormat={}{0:0}}" Header="{Binding [Metric_Stars], Source={x:Static core:Loc.Instance}}" />
+                    <DataGridTextColumn Binding="{Binding [Median], StringFormat={}{0:0}}" Header="{Binding [Metric_Median], Source={x:Static core:Loc.Instance}}" />
+                    <DataGridTextColumn Binding="{Binding [GuidingRms], StringFormat={}{0:0.00}}" Header="RMS" />
+                    <DataGridTextColumn Binding="{Binding [SensorTemp], StringFormat={}{0:0.0}}" Header="{Binding [Col_Temp], Source={x:Static core:Loc.Instance}}" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Expander>
+
+        <!-- ============ Gràfics ============ -->
+        <DockPanel Grid.Row="3" Margin="0,6,0,0">
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{Binding [UI_Metrics], Source={x:Static core:Loc.Instance}}" />
+                <TextBlock Margin="16,0,4,0" VerticalAlignment="Center" Text="{Binding [UI_Columns], Source={x:Static core:Loc.Instance}}" />
+                <ComboBox Width="55" ItemsSource="{x:Static ui:FrameSelectionVM.ColumnOptions}" SelectedItem="{Binding ChartColumns}" />
+                <CheckBox Margin="16,0,0,0" VerticalAlignment="Center" IsChecked="{Binding FollowNewFrames}" />
+                <TextBlock Style="{StaticResource Label}" Text="{Binding [UI_FollowLatest], Source={x:Static core:Loc.Instance}}" />
+                <TextBlock Margin="16,0,0,0" VerticalAlignment="Center" Opacity="0.7" Text="{Binding [UI_Hint], Source={x:Static core:Loc.Instance}}" />
+            </StackPanel>
+                <ItemsControl ItemsSource="{Binding Charts}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding DataContext.ChartColumns, ElementName=Root}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Margin="3" Padding="4" BorderBrush="#40888888" BorderThickness="1" CornerRadius="3">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,2">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" Text="X:"
+                                                       Visibility="{Binding IsScatter, Converter={StaticResource BoolToVis}}" />
+                                            <ComboBox
+                                                Width="120"
+                                                Margin="0,0,4,0"
+                                                ItemsSource="{x:Static ui:ChartPanelVM.MetricOptions}"
+                                                SelectedValue="{Binding XMetric}"
+                                                SelectedValuePath="Id"
+                                                Visibility="{Binding IsScatter, Converter={StaticResource BoolToVis}}" />
+                                            <ComboBox
+                                                Width="120"
+                                                Margin="0,0,4,0"
+                                                ItemsSource="{x:Static ui:ChartPanelVM.MetricOptions}"
+                                                SelectedValue="{Binding Metric}"
+                                                SelectedValuePath="Id" />
+                                            <ComboBox
+                                                Width="95"
+                                                DisplayMemberPath="Label"
+                                                ItemsSource="{x:Static ui:ChartPanelVM.KindOptions}"
+                                                SelectedValue="{Binding Kind}"
+                                                SelectedValuePath="Value" />
+                                        </StackPanel>
+                                        <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{Binding Title}" />
+                                    </DockPanel>
+                                    <oxy:PlotView
+                                        MinHeight="150"
+                                        Background="Transparent"
+                                        Loaded="PlotView_Loaded" Unloaded="PlotView_Unloaded" DataContextChanged="PlotView_DataContextChanged"
+                                        PreviewMouseLeftButtonDown="PlotView_PreviewMouseLeftButtonDown" PreviewMouseLeftButtonUp="PlotView_PreviewMouseLeftButtonUp" PreviewMouseMove="PlotView_PreviewMouseMove" PreviewMouseWheel="PlotView_PreviewMouseWheel" LostMouseCapture="PlotView_LostMouseCapture"
+                                        PreviewMouseRightButtonDown="PlotView_PreviewMouseRightButtonDown" />
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+        </DockPanel>
+    </Grid>
+    </Grid>
+</UserControl>

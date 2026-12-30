@@ -92,6 +92,24 @@ In **Plugins > Installed > ImageInsight**:
 - **Default filters**: how the two basic filters start in every session. For each one you choose whether it is enabled, the metric, how it works (**%**, **<** or **>**) and the value. Leave the value of a **<** or **>** filter empty for an automatic threshold. A change here is applied to the current session at once, replacing what is set in the panel.
 - **Compare % with**: the session average or the moving average.
 
+## Building from source
+
+You need the .NET 8 SDK or later and N.I.N.A. 3.2 installed in its default folder; the project references the DLLs of that installation. The code comments are in Catalan.
+
+```powershell
+dotnet build src\ImageInsight\ImageInsight.csproj
+```
+
+The build copies the plugin to the N.I.N.A. plugin folder, so N.I.N.A. must be closed. Add `-p:DeployToNina=false` to build without copying.
+
+```powershell
+dotnet run --project tests\ImageInsight.Core.Tests
+```
+
+## Use of AI
+
+The code and documentation of this plugin were written with extensive help from an AI assistant, Claude (Anthropic). David CR directed the work and maintains the plugin.
+
 ## License
 
 Copyright © 2026 David CR. [Mozilla Public License 2.0](LICENSE)

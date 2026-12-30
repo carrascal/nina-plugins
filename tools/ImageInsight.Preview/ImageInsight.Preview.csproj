@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Eina de desenvolupament: renderitza el panell amb dades sintètiques a un PNG, sense N.I.N.A.
+    Ús: compilar i executar ImageInsight.Preview.exe amb la carpeta de sortida com a argument.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
+    <NinaDir Condition="'$(NinaDir)' == ''">$(ProgramFiles)\N.I.N.A. - Nighttime Imaging 'N' Astronomy</NinaDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ImageInsight\ImageInsight.csproj" AdditionalProperties="DeployToNina=false" />
+    <ProjectReference Include="..\..\src\ImageInsight.Core\ImageInsight.Core.csproj" />
+  </ItemGroup>
+
+  <!-- En temps d'execució calen les mateixes biblioteques que porta N.I.N.A. -->
+  <ItemGroup>
+    <Reference Include="$(NinaDir)\CommunityToolkit.Mvvm.dll" Private="true" />
+    <Reference Include="$(NinaDir)\OxyPlot.dll" Private="true" />
+    <Reference Include="$(NinaDir)\OxyPlot.Wpf.dll" Private="true" />
+    <Reference Include="$(NinaDir)\OxyPlot.Wpf.Shared.dll" Private="true" />
+  </ItemGroup>
+
+</Project>

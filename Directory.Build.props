@@ -1,0 +1,7 @@
+<Project>
+  <!-- The compiled files must not contain the local path of the source code (user name, folders). -->
+  <PropertyGroup>
+    <PathMap>$(MSBuildThisFileDirectory)=/ImageInsight/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>

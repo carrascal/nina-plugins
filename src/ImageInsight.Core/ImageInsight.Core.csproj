@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Nucli d'ImageInsight: models, estadístiques i motor de selecció. No depèn de N.I.N.A. ni de WPF. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>ImageInsight.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>
